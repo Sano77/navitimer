@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#0A1628"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Navitimer"/>
+<title>Breitling Navitimer</title>
+
+<!-- Inline manifest -->
+<script>
+const manifestData = {
+  name:"Breitling Navitimer",short_name:"Navitimer",
+  description:"Analógové stopky Breitling Navitimer štýl",
+  start_url:"/",display:"standalone",
+  background_color:"#0A1628",theme_color:"#0A1628",orientation:"portrait",
+  icons:[
+    {src:makeIcon(192),sizes:"192x192",type:"image/png",purpose:"any maskable"},
+    {src:makeIcon(512),sizes:"512x512",type:"image/png",purpose:"any maskable"}
+  ]
+};
+function makeIcon(size){
+  const c=document.createElement('canvas');c.width=size;c.height=size;
+  const x=c.getContext('2d'),cx=size/2,r=size/2;
+  x.beginPath();x.arc(cx,cx,r,0,Math.PI*2);x.fillStyle='#050D1A';x.fill();
+  x.beginPath();x.arc(cx,cx,r-4,0,Math.PI*2);x.strokeStyle='#2B5BA8';x.lineWidth=3;x.stroke();
+  x.beginPath();x.arc(cx,cx,r*0.82,0,Math.PI*2);x.fillStyle='#0E1520';x.fill();
+  x.font=`bold ${size*0.14}px Georgia`;x.fillStyle='#C9A84C';x.textAlign='center';x.textBaseline='middle';
+  x.fillText('B',cx,cx-size*0.08);
+  x.font=`${size*0.07}px Georgia`;x.fillStyle='#4A8FD4';x.fillText('NAVITIMER',cx,cx+size*0.08);
+  // Orange seconds hand
+  x.save();x.translate(cx,cx);x.rotate(Math.PI*0.7);
+  x.beginPath();x.moveTo(0,size*0.08);x.lineTo(0,-size*0.35);
+  x.strokeStyle='#E8650A';x.lineWidth=size*0.025;x.lineCap='round';x.stroke();x.restore();
+  return c.toDataURL('image/png');
+}
+// Inject manifest
+const blob=new Blob([JSON.stringify({...manifestData,icons:[
+  {src:makeIcon(192),sizes:"192x192",type:"image/png",purpose:"any maskable"},
+  {src:makeIcon(512),sizes:"512x512",type:"image/png",purpose:"any maskable"}
+]})],{type:'application/json'});
+const murl=URL.createObjectURL(blob);
+document.write('<link rel="manifest" href="'+murl+'"/>');
+</script>
+
+<!-- Inline Service Worker -->
+<script>
+if('serviceWorker' in navigator){
+  const swCode=`
+const CACHE='navitimer-v3';
+const FILES=['/'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));self.skipWaiting();});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))));self.clients.claim();});
+self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));});
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window'}).then(l=>{for(const c of l)if(c.url&&'focus'in c)return c.focus();if(clients.openWindow)return clients.openWindow('/');})});
+`;
+  const swBlob=new Blob([swCode],{type:'application/javascript'});
+  const swUrl=URL.createObjectURL(swBlob);
+  navigator.serviceWorker.register(swUrl,{scope:'/'}).catch(()=>{});
+}
+</script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#C9A84C;--gold-d:#8B6914;
+  --navy:#0A1628;--blue:#1B3A6B;--blue-m:#2B5BA8;--blue-l:#4A8FD4;--blue-acc:#5BB3F0;
+  --cream:#F5F0E8;--orange:#E8650A;
+}
+html{height:100%;background:var(--navy)}
+body{
+  min-height:100vh;min-height:100dvh;
+  display:flex;flex-direction:column;align-items:center;
+  font-family:'Georgia',serif;background:var(--navy);
+  padding:max(1rem,env(safe-area-inset-top)) .5rem max(1rem,env(safe-area-inset-bottom));
+  gap:.85rem;
+}
+.top-bar{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:480px}
+.brand-line{font-size:10px;letter-spacing:3px;color:var(--blue-l)}
+.top-right{display:flex;gap:8px;align-items:center}
+.notif-btn{background:transparent;border:1px solid var(--blue-m);color:var(--blue-acc);font-size:9px;letter-spacing:1px;font-family:'Georgia',serif;padding:4px 8px;border-radius:2px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.notif-btn.on{border-color:var(--gold);color:var(--gold)}
+.tog-wrap{display:flex;align-items:center;gap:5px;font-size:9px;letter-spacing:2px;color:var(--gold)}
+.tog{width:36px;height:19px;border-radius:10px;border:1px solid var(--gold);background:#0D0D0D;cursor:pointer;position:relative;transition:background .3s}
+.tog.on{background:var(--navy)}.tog-th{width:13px;height:13px;border-radius:50%;background:var(--gold);position:absolute;top:2px;left:2px;transition:left .3s}
+.tog.on .tog-th{left:19px}.tog.lb{background:#D8D0B0}.tog.lb .tog-th{background:var(--gold-d)}
+canvas{display:block}
+.controls{display:flex;flex-direction:column;align-items:center;gap:.7rem;width:100%;max-width:480px}
+.mode-sw{display:flex;border:1.5px solid var(--blue-m);border-radius:3px;overflow:hidden}
+.mbtn{padding:7px 22px;background:var(--navy);color:var(--blue-acc);border:none;cursor:pointer;font-size:10px;letter-spacing:2.5px;font-family:'Georgia',serif;transition:all .2s}
+.mbtn.active{background:var(--blue-m);color:#fff;font-weight:bold}
+.mbtn.lm{background:#D8D0B0;color:var(--blue)}.mbtn.active.lm{background:var(--blue-m);color:#fff}
+.disp{font-size:clamp(20px,6.5vw,32px);letter-spacing:4px;color:var(--cream);font-family:'Courier New',monospace;text-align:center;padding:7px 18px;border:1px solid var(--blue-m);border-radius:3px;background:rgba(10,22,40,0.6);min-width:180px;transition:color .3s}
+.disp.alert{color:var(--orange)!important}.disp.lm{background:rgba(240,232,200,.7);color:#1A2840;border-color:var(--blue-m)}
+.setrow{display:flex;align-items:center;gap:6px}
+.slbl{font-size:9px;letter-spacing:2px;color:var(--blue-acc)}
+.abtn{width:36px;height:36px;background:transparent;border:1px solid var(--blue-m);color:var(--blue-acc);font-size:18px;cursor:pointer;border-radius:2px;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+.abtn:active{background:var(--blue);color:#fff}
+.aval{width:44px;text-align:center;font-size:18px;color:var(--cream);font-family:'Courier New',monospace;background:rgba(10,22,40,.4);border:.5px solid var(--blue-m);border-radius:2px;padding:2px 0}
+.aval.lm{background:rgba(220,210,180,.6);color:#1A2840}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.cbtn{padding:9px 16px;border:1.5px solid var(--blue-m);background:transparent;color:var(--blue-acc);font-size:10px;letter-spacing:2px;font-family:'Georgia',serif;cursor:pointer;border-radius:2px;-webkit-tap-highlight-color:transparent}
+.cbtn:active{background:var(--blue-m);color:#fff}
+.cbtn.or{border-color:var(--orange);color:var(--orange)}.cbtn.or:active{background:var(--orange);color:#fff}
+.cbtn.csv{border-color:var(--gold);color:var(--gold)}.cbtn.csv:active{background:var(--gold);color:#000}
+.cbtn.share{border-color:var(--blue-acc);color:var(--blue-acc)}
+.cbtn:disabled{opacity:.3;pointer-events:none}
+.laps-box{width:100%;max-height:130px;overflow-y:auto;border:.5px solid var(--blue-m);border-radius:3px;background:rgba(10,22,40,.5)}
+.laps-box.lm{background:rgba(220,210,180,.5)}
+.laps-box table{width:100%;border-collapse:collapse;font-size:11px}
+.laps-box th{padding:4px 8px;text-align:left;letter-spacing:2px;font-size:9px;color:var(--blue-acc);border-bottom:.5px solid var(--blue-m);font-family:'Georgia',serif;position:sticky;top:0;background:rgba(10,22,40,.95)}
+.laps-box.lm th{background:rgba(200,190,160,.95);color:var(--blue)}
+.laps-box td{padding:4px 8px;color:var(--cream);font-family:'Courier New',monospace}
+.laps-box.lm td{color:#1A2840}
+.laps-box tr:nth-child(even) td{background:rgba(43,91,168,.08)}
+.laps-box .best td{color:var(--blue-acc);font-weight:bold}
+.laps-box .worst td{color:var(--orange)}
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <span class="brand-line">BREITLING · NAVITIMER</span>
+  <div class="top-right">
+    <button class="notif-btn" id="notifBtn" onclick="toggleNotif()">🔔 NOTIF</button>
+    <div class="tog-wrap">
+      <span>D</span>
+      <div class="tog" id="thTog" onclick="toggleTheme()"><div class="tog-th"></div></div>
+      <span>L</span>
+    </div>
+  </div>
+</div>
+
+<canvas id="wc"></canvas>
+
+<div class="controls">
+  <div class="mode-sw">
+    <button class="mbtn active" id="btnS" onclick="setMode('stopky')">STOPKY</button>
+    <button class="mbtn" id="btnC" onclick="setMode('countdown')">ODPOČET</button>
+  </div>
+  <div class="disp" id="disp">00:00.0</div>
+  <div class="setrow" id="setRow" style="display:none">
+    <span class="slbl">MIN</span>
+    <button class="abtn" onclick="adjMin(-1)">−</button>
+    <span class="aval" id="sMin">05</span>
+    <button class="abtn" onclick="adjMin(1)">+</button>
+    <span class="slbl" style="margin-left:5px">SEK</span>
+    <button class="abtn" onclick="adjSec(-1)">−</button>
+    <span class="aval" id="sSec">00</span>
+    <button class="abtn" onclick="adjSec(1)">+</button>
+  </div>
+  <div class="btn-row">
+    <button class="cbtn or" id="btnStart" onclick="startPause()">ŠTART</button>
+    <button class="cbtn" id="btnLap" onclick="lap()" style="display:none" disabled>LAP</button>
+    <button class="cbtn" onclick="reset()">RESET</button>
+    <button class="cbtn csv" id="btnCSV" onclick="exportCSV()" style="display:none">↓ CSV</button>
+    <button class="cbtn share" id="btnShare" onclick="shareLaps()" style="display:none">↗ SHARE</button>
+  </div>
+  <div class="laps-box" id="lapsBox" style="display:none">
+    <table><thead><tr><th>#</th><th>KOLO</th><th>CELKOVÝ</th><th>Δ BEST</th></tr></thead>
+    <tbody id="lapsTb"></tbody></table>
+  </div>
+</div>
+
+<script>
+const cv=document.getElementById('wc');
+const cx2=cv.getContext('2d');
+let W,CX,CY,R;
+
+function resize(){
+  const vw=Math.min(window.innerWidth,480);
+  const nW=Math.round(Math.min(vw-16,420));
+  if(nW===W) return;
+  W=nW;
+  cv.style.width=W+'px';cv.style.height=W+'px';
+  cv.width=W*2;cv.height=W*2;
+  cx2.setTransform(2,0,0,2,0,0);
+  CX=W/2;CY=W/2;R=W/2-14;
+}
+window.addEventListener('resize',()=>{resize();});
+
+let mode='stopky',running=false,elapsed=0,lastT=null;
+let sMin=5,sSec=0,target=300000,alerting=false,light=false;
+let laps=[],lastLap=0,ac=null,notifEnabled=false,swReg=null;
+
+async function toggleNotif(){
+  if(!('Notification' in window)){alert('Notifikácie nie sú podporované.');return;}
+  if(notifEnabled){notifEnabled=false;updNotifBtn();return;}
+  const p=await Notification.requestPermission();
+  if(p==='granted'){notifEnabled=true;swReg=await navigator.serviceWorker.ready;}
+  else alert('Povoľ notifikácie v nastaveniach prehliadača.');
+  updNotifBtn();
+}
+function updNotifBtn(){const b=document.getElementById('notifBtn');b.textContent=notifEnabled?'🔔 ON':'🔔 NOTIF';b.classList.toggle('on',notifEnabled);}
+function sendNotif(){
+  if(!notifEnabled)return;
+  if(swReg){swReg.showNotification('⏱ Navitimer',{body:'Odpočet dobehol na nulu!',icon:'',vibrate:[200,100,200,100,400],tag:'navitimer-alert',requireInteraction:true});}
+  else new Notification('⏱ Navitimer',{body:'Odpočet dobehol!'});
+}
+
+function getAC(){if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();return ac;}
+function beep(f,d,t='sine'){try{const a=getAC(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.type=t;o.frequency.value=f;g.gain.setValueAtTime(0.35,a.currentTime);g.gain.exponentialRampToValueAtTime(0.001,a.currentTime+d);o.start(a.currentTime);o.stop(a.currentTime+d);}catch(e){}}
+function beepAlert(){beep(880,.12);setTimeout(()=>beep(880,.12),180);setTimeout(()=>beep(1100,.4),360);}
+function beepLap(){beep(660,.07,'triangle');}
+
+function toggleTheme(){
+  light=!light;
+  const tg=document.getElementById('thTog');tg.classList.toggle('on',light);tg.classList.toggle('lb',light);
+  ['disp','sMin','sSec','lapsBox'].forEach(id=>document.getElementById(id).classList.toggle('lm',light));
+  ['btnS','btnC'].forEach(id=>document.getElementById(id).classList.toggle('lm',light));
+}
+
+function setMode(m){
+  mode=m;running=false;elapsed=0;lastT=null;alerting=false;laps=[];lastLap=0;
+  document.getElementById('btnS').classList.toggle('active',m==='stopky');
+  document.getElementById('btnC').classList.toggle('active',m==='countdown');
+  document.getElementById('setRow').style.display=m==='countdown'?'flex':'none';
+  const lb=document.getElementById('btnLap');lb.style.display=m==='stopky'?'':'none';lb.disabled=true;
+  ['lapsBox','btnCSV','btnShare'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('lapsTb').innerHTML='';
+  document.getElementById('btnStart').textContent='ŠTART';
+  document.getElementById('btnStart').classList.add('or');
+  if(m==='countdown'){target=(sMin*60+sSec)*1000;elapsed=0;}
+  updDisp();
+}
+
+function adjMin(d){if(running)return;sMin=Math.max(0,Math.min(99,sMin+d));document.getElementById('sMin').textContent=String(sMin).padStart(2,'0');target=(sMin*60+sSec)*1000;elapsed=0;updDisp();}
+function adjSec(d){if(running)return;sSec=Math.max(0,Math.min(59,sSec+d));document.getElementById('sSec').textContent=String(sSec).padStart(2,'0');target=(sMin*60+sSec)*1000;elapsed=0;updDisp();}
+
+function startPause(){
+  if(alerting){alerting=false;reset();return;}
+  running=!running;
+  if(running){lastT=performance.now();}
+  document.getElementById('btnStart').textContent=running?'PAUZA':'ŠTART';
+  document.getElementById('btnStart').classList.toggle('or',!running);
+  if(running) document.getElementById('btnLap').disabled=false;
+}
+
+function lap(){
+  if(!running)return;beepLap();
+  const lt=elapsed-lastLap;
+  laps.push({n:laps.length+1,lapMs:lt,totalMs:elapsed});lastLap=elapsed;
+  renderLaps();
+  ['lapsBox','btnCSV','btnShare'].forEach(id=>document.getElementById(id).style.display='');
+}
+
+function renderLaps(){
+  const tb=document.getElementById('lapsTb');
+  const best=laps.length>1?Math.min(...laps.map(l=>l.lapMs)):-1;
+  const worst=laps.length>1?Math.max(...laps.map(l=>l.lapMs)):-1;
+  tb.innerHTML=[...laps].reverse().map(l=>{
+    const iB=laps.length>1&&l.lapMs===best,iW=laps.length>1&&l.lapMs===worst;
+    const delta=laps.length>1?l.lapMs-best:0;
+    return`<tr class="${iB?'best':iW?'worst':''}"><td>${l.n}</td><td>${fmt(l.lapMs)}</td><td>${fmt(l.totalMs)}</td><td>${iB?'–':'+'+fmt(delta)}</td></tr>`;
+  }).join('');
+}
+
+function fmt(ms){const s=Math.floor(ms/1000),m=Math.floor(s/60);return String(m).padStart(2,'0')+':'+String(s%60).padStart(2,'0')+'.'+Math.floor((ms%1000)/100);}
+
+function exportCSV(){
+  if(!laps.length)return;
+  const best=Math.min(...laps.map(l=>l.lapMs));
+  const rows=['#,Čas kola,Celkový čas,Delta best',...laps.map(l=>`${l.n},${fmt(l.lapMs)},${fmt(l.totalMs)},${l.lapMs===best?'0':'+'+fmt(l.lapMs-best)}`)];
+  const blob=new Blob([rows.join('\n')],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='navitimer_laps_'+new Date().toISOString().slice(0,10)+'.csv';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+}
+
+async function shareLaps(){
+  if(!laps.length)return;
+  const best=Math.min(...laps.map(l=>l.lapMs));
+  const text='🏁 Breitling Navitimer – Výsledky\n\n'+
+    laps.map(l=>`Kolo ${l.n}: ${fmt(l.lapMs)} | Celkový: ${fmt(l.totalMs)}${l.lapMs===best?' ⭐':''}`).join('\n');
+  if(navigator.share){try{await navigator.share({title:'Navitimer Laps',text});}catch(e){}}
+  else{await navigator.clipboard.writeText(text);alert('Skopírované!');}
+}
+
+function reset(){
+  running=false;alerting=false;elapsed=0;lastT=null;laps=[];lastLap=0;
+  document.getElementById('btnStart').textContent='ŠTART';document.getElementById('btnStart').classList.add('or');
+  document.getElementById('btnLap').disabled=true;
+  document.getElementById('lapsTb').innerHTML='';
+  ['lapsBox','btnCSV','btnShare'].forEach(id=>document.getElementById(id).style.display='none');
+  updDisp();
+}
+
+function curMs(){return mode==='stopky'?elapsed:Math.max(0,target-elapsed);}
+function updDisp(){document.getElementById('disp').textContent=fmt(curMs());document.getElementById('disp').classList.toggle('alert',alerting);}
+
+const DARK={face:'#0E1520',num:'#D4C070',hands:'#E8E0D0',sub:'#060E1A',ring:'rgba(43,91,168,0.3)',tickH:'#4A8FD4'};
+const LIGHT={face:'#EDE4C8',num:'#3A2800',hands:'#1A2840',sub:'#D4C890',ring:'rgba(43,91,168,0.15)',tickH:'#1B3A6B'};
+function T(){return light?LIGHT:DARK;}
+
+function draw(){
+  const t=T();cx2.clearRect(0,0,W,W);
+  // Bezel
+  cx2.beginPath();cx2.arc(CX,CY,R+12,0,Math.PI*2);cx2.fillStyle=light?'#B8AA70':'#050D1A';cx2.fill();
+  cx2.beginPath();cx2.arc(CX,CY,R+11,0,Math.PI*2);cx2.strokeStyle='rgba(75,143,212,0.4)';cx2.lineWidth=.5;cx2.stroke();
+  cx2.beginPath();cx2.arc(CX,CY,R+2,0,Math.PI*2);cx2.strokeStyle='rgba(75,143,212,0.4)';cx2.lineWidth=.5;cx2.stroke();
+  for(let i=0;i<100;i++){const a=(i/100)*Math.PI*2-Math.PI/2,isM=i%10===0,isH=i%5===0,or=R+11,ir=or-(isM?10:isH?6:3);cx2.beginPath();cx2.moveTo(CX+or*Math.cos(a),CY+or*Math.sin(a));cx2.lineTo(CX+ir*Math.cos(a),CY+ir*Math.sin(a));cx2.strokeStyle=isM?'#4A8FD4':isH?'rgba(74,143,212,0.6)':'rgba(74,143,212,0.3)';cx2.lineWidth=isM?1.5:1;cx2.stroke();}
+  // Face
+  cx2.beginPath();cx2.arc(CX,CY,R,0,Math.PI*2);cx2.fillStyle=t.face;cx2.fill();cx2.strokeStyle='#2B5BA8';cx2.lineWidth=2;cx2.stroke();
+  [.85,.7].forEach(f=>{cx2.beginPath();cx2.arc(CX,CY,R*f,0,Math.PI*2);cx2.strokeStyle=t.ring;cx2.lineWidth=1;cx2.stroke();});
+  for(let i=0;i<60;i++){const a=(i/60)*Math.PI*2-Math.PI/2,isH=i%5===0,isQ=i%15===0;cx2.beginPath();cx2.moveTo(CX+(R-8)*Math.cos(a),CY+(R-8)*Math.sin(a));cx2.lineTo(CX+(R-8-(isH?16:7))*Math.cos(a),CY+(R-8-(isH?16:7))*Math.sin(a));cx2.strokeStyle=isH?t.tickH:'rgba(74,143,212,0.35)';cx2.lineWidth=isQ?3:isH?2:1;cx2.stroke();}
+  const nS=Math.round(R*.08);cx2.font=`bold ${nS}px Georgia`;cx2.textAlign='center';cx2.textBaseline='middle';
+  for(let h=1;h<=12;h++){const a=(h/12)*Math.PI*2-Math.PI/2,nr=R*.76;cx2.fillStyle=t.num;cx2.fillText(h,CX+nr*Math.cos(a),CY+nr*Math.sin(a));}
+  cx2.font=`bold ${Math.round(R*.058)}px Georgia`;cx2.fillStyle='#C9A84C';cx2.textAlign='center';cx2.fillText('BREITLING',CX,CY-R*.34);
+  cx2.font=`${Math.round(R*.036)}px Georgia`;cx2.fillStyle=light?'#8B6914':'#4A8FD4';cx2.fillText('NAVITIMER',CX,CY-R*.24);
+  // Aktuálny čas
+  const now=new Date();
+  const timeStr=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+':'+String(now.getSeconds()).padStart(2,'0');
+  const tSz=Math.round(R*.068);cx2.font=`${tSz}px 'Courier New',monospace`;
+  const tw=cx2.measureText(timeStr).width+14;
+  cx2.fillStyle=light?'rgba(240,232,200,.65)':'rgba(10,22,40,.65)';
+  cx2.beginPath();cx2.roundRect(CX-tw/2,CY-tSz*.62,tw,tSz+6,3);cx2.fill();
+  cx2.fillStyle=light?'#1B3A6B':'#5BB3F0';cx2.fillText(timeStr,CX,CY+tSz*.1);
+  cx2.font=`${Math.round(R*.026)}px Georgia`;cx2.fillStyle=light?'#9A7830':'rgba(74,143,212,0.6)';cx2.fillText('SWISS MADE',CX,CY+R*.83);
+  // Sub-dials
+  const sr=R*.165;
+  dSub(CX-R*.35,CY,sr,'30 MIN',t);dSub(CX+R*.35,CY,sr,'1/10S',t);dSub(CX,CY+R*.38,sr*.85,'',t);
+  // Date window
+  const dx=CX+R*.54,dy=CY,dw=R*.13,dh=R*.09;
+  cx2.fillStyle=light?'#fff':'#E8E0D0';cx2.fillRect(dx-dw/2,dy-dh/2,dw,dh);cx2.strokeStyle='#2B5BA8';cx2.lineWidth=.5;cx2.strokeRect(dx-dw/2,dy-dh/2,dw,dh);
+  cx2.font=`bold ${Math.round(R*.048)}px Courier New`;cx2.fillStyle='#0A1628';cx2.textAlign='center';cx2.textBaseline='middle';cx2.fillText(now.getDate(),dx,dy);
+  // Hands
+  const ms=curMs(),ts=ms/1000,tm=ts/60;
+  const realH=now.getHours()%12 + now.getMinutes()/60 + now.getSeconds()/3600;
+  const realM2=now.getMinutes() + now.getSeconds()/60 + now.getMilliseconds()/60000;
+  const realSec=now.getSeconds() + now.getMilliseconds()/1000;
+  // Sweep sec (chronograph orange)
+  sweep(CX,CY,(ts%60/60)*Math.PI*2-Math.PI/2,R*.84,alerting?'#FF4400':'#E8650A',R*.12,2.5);
+  // Real time hour+min hands
+  lux(CX,CY,(realH/12)*Math.PI*2-Math.PI/2,R*.5,R*.08,12,t.hands);
+  lux(CX,CY,(realM2/60)*Math.PI*2-Math.PI/2,R*.72,R*.1,9,t.hands);
+  // Sub hands
+  sweep(CX-R*.35,CY,(realSec/60)*Math.PI*2-Math.PI/2,sr*.76,'#4A8FD4',sr*.2,1.5);
+  sweep(CX+R*.35,CY,((ms%1000)/1000)*Math.PI*2-Math.PI/2,sr*.76,'#E8650A',sr*.2,1.5);
+  sweep(CX,CY+R*.38,(tm%30/30)*Math.PI*2-Math.PI/2,(sr*.85)*.76,'#4A8FD4',(sr*.85)*.2,1.5);
+  // Jewels
+  [[CX,CY,R*.026],[CX-R*.35,CY,R*.016],[CX+R*.35,CY,R*.016],[CX,CY+R*.38,R*.016]].forEach(([x,y,r])=>{cx2.beginPath();cx2.arc(x,y,r,0,Math.PI*2);cx2.fillStyle='#4A8FD4';cx2.fill();cx2.beginPath();cx2.arc(x,y,r*.45,0,Math.PI*2);cx2.fillStyle=light?'#EDE4C8':'#0A1020';cx2.fill();});
+}
+
+function dSub(x,y,r,lbl,t){cx2.beginPath();cx2.arc(x,y,r,0,Math.PI*2);cx2.fillStyle=t.sub;cx2.fill();cx2.strokeStyle='rgba(74,143,212,0.5)';cx2.lineWidth=.8;cx2.stroke();for(let i=0;i<12;i++){const a=(i/12)*Math.PI*2-Math.PI/2;cx2.beginPath();cx2.moveTo(x+(r-1)*Math.cos(a),y+(r-1)*Math.sin(a));cx2.lineTo(x+(r-r*.22)*Math.cos(a),y+(r-r*.22)*Math.sin(a));cx2.strokeStyle='rgba(74,143,212,0.55)';cx2.lineWidth=.8;cx2.stroke();}if(lbl){cx2.font=`${Math.round(r*.28)}px Georgia`;cx2.fillStyle='rgba(74,143,212,0.8)';cx2.textAlign='center';cx2.textBaseline='middle';cx2.fillText(lbl,x,y+r*.65);}}
+function lux(cx,cy,a,len,tail,w,col){cx2.save();cx2.translate(cx,cy);cx2.rotate(a);cx2.beginPath();cx2.moveTo(0,tail);cx2.lineTo(-w/4,-len*.3);cx2.lineTo(-w/2,-len*.6);cx2.lineTo(0,-len);cx2.lineTo(w/2,-len*.6);cx2.lineTo(w/4,-len*.3);cx2.closePath();cx2.fillStyle=col;cx2.fill();cx2.beginPath();cx2.moveTo(0,tail);cx2.lineTo(0,-len*.85);cx2.strokeStyle='rgba(255,255,255,0.18)';cx2.lineWidth=Math.max(1,w*.3);cx2.stroke();cx2.restore();}
+function sweep(cx,cy,a,len,col,tail,w){cx2.save();cx2.translate(cx,cy);cx2.rotate(a);cx2.beginPath();cx2.moveTo(0,tail);cx2.lineTo(0,-len);cx2.strokeStyle=col;cx2.lineWidth=w;cx2.lineCap='round';cx2.stroke();cx2.beginPath();cx2.arc(0,-len+len*.15,w*1.5,0,Math.PI*2);cx2.fillStyle=col;cx2.fill();cx2.restore();}
+
+// Main loop
+function tick(){
+  if(running){
+    const now=performance.now(),dt=now-lastT;lastT=now;elapsed+=dt;
+    if(mode==='countdown'&&elapsed>=target){
+      elapsed=target;running=false;alerting=true;
+      beepAlert();sendNotif();
+      document.getElementById('btnStart').textContent='RESET';
+      document.getElementById('btnStart').classList.add('or');
+    }
+    updDisp();
+  }
+  resize();draw();
+  requestAnimationFrame(tick);
+}
+W=0; resize();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
